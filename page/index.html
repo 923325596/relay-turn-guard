@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>百轮守护 · Xingchi Turn Guard</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="_magpie/bridge.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-main">
+        <div class="title-row">
+          <h1>百轮守护</h1>
+          <span id="status-pill" class="pill pill-on">已启用</span>
+        </div>
+        <p class="subtitle">
+          在网关层无感监测星驰等中转站的模型回复轮数，快到 100 轮上限前自动压缩历史摘要或交接新窗口，不断任务、不弹授权框、零侵入客户端。
+        </p>
+      </div>
+      <label class="switch-wrap">
+        <input type="checkbox" id="enabled-toggle" checked>
+        <span class="switch-label">启用守护</span>
+      </label>
+    </header>
+
+    <section class="card">
+      <h2>工作策略</h2>
+      <div class="mode-grid" id="mode-grid">
+        <label class="mode-card" data-mode="checkpoint">
+          <input type="radio" name="mode" value="checkpoint" checked>
+          <div class="mode-title">锚点摘要压缩续跑（推荐）</div>
+          <div class="mode-desc">
+            保留完整系统指令、初始目标、全部用户中途要求、计划状态、已改文件清单与最近完整工具链，把早期轮次折叠为结构化摘要；分段锚点固定，最大化命中上游缓存。
+          </div>
+        </label>
+        <label class="mode-card" data-mode="handoff">
+          <input type="radio" name="mode" value="handoff">
+          <div class="mode-title">轻量新会话交接</div>
+          <div class="mode-desc">
+            接近上限时自动生成精简任务交接单、轮换上游会话缓存键，并仅保留最近少量活跃工具轮次，等效无感开启新会话窗口继续执行当前任务。
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>轮数阈值设置</h2>
+      <div class="field-grid">
+        <div class="field">
+          <label for="max-turns">触发轮数上限（上游限制为 100 轮）</label>
+          <div class="input-row">
+            <input type="number" id="max-turns" min="20" max="98" step="1" value="85">
+            <span class="unit">轮</span>
+          </div>
+          <p class="hint">建议设为 80–90 轮，在触碰 100 轮报错前提前无感处理。</p>
+        </div>
+
+        <div class="field" id="keep-checkpoint-wrap">
+          <label for="keep-recent">压缩后保留最近完整轮数（摘要模式）</label>
+          <div class="input-row">
+            <input type="number" id="keep-recent" min="4" max="80" step="1" value="30">
+            <span class="unit">轮</span>
+          </div>
+          <p class="hint" id="stride-hint">步长预览：每满 85 轮自动折叠 55 轮，保留最近 30 轮原样上下文。</p>
+        </div>
+
+        <div class="field" id="keep-handoff-wrap" hidden>
+          <label for="handoff-keep">交接时保留最近活跃轮数（交接模式）</label>
+          <div class="input-row">
+            <input type="number" id="handoff-keep" min="4" max="50" step="1" value="12">
+            <span class="unit">轮</span>
+          </div>
+          <p class="hint">仅携带当前正在执行的少量最近工具轮次，保证工具调用不断链。</p>
+        </div>
+      </div>
+
+      <div class="toggles-row">
+        <label class="check-item">
+          <input type="checkbox" id="rotate-cache-key" checked>
+          <span>跨段轮换 <code>prompt_cache_key</code>（重置上游会话缓存桶且保证同段内命中缓存）</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" id="log-compactions" checked>
+          <span>在 <code>magpie log</code> 记录压缩/交接摘要日志（不含密钥与正文隐私）</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>生效供应商范围</h2>
+      <p class="hint">仅当请求实际路由到下列供应商或域名时才触发轮数守护，其他供应商 100% 原样直通。</p>
+      <div id="provider-chips" class="chips"></div>
+      <div class="field-grid compact-top">
+        <div class="field">
+          <label for="providers-input">供应商 ID（逗号分隔，填 <code>*</code> 对全部生效）</label>
+          <input type="text" id="providers-input" value="xingchiapi" placeholder="xingchiapi">
+        </div>
+        <div class="field">
+          <label for="hosts-input">自动匹配域名关键字（逗号分隔）</label>
+          <input type="text" id="hosts-input" value="xingchiapi.com" placeholder="xingchiapi.com">
+        </div>
+      </div>
+    </section>
+
+    <footer class="actions-bar">
+      <div class="actions-left">
+        <button type="button" id="save-btn" class="btn-primary">保存配置</button>
+        <button type="button" id="reset-btn" class="btn-secondary">恢复默认</button>
+        <span id="save-toast" class="toast" aria-live="polite"></span>
+      </div>
+      <div class="uninstall-note">
+        停用或卸载：可在「扩展 › 插件」直接开关或点移除，或执行 <code>./ctl.sh uninstall</code> 无残留清理。
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

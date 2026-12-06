@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Turn Guard">
+  <rect width="64" height="64" rx="15" fill="#17202b"/>
+  <path d="M32 11L49 18v13c0 11.4-7.2 18.8-17 22-9.8-3.2-17-10.6-17-22V18L32 11z" fill="none" stroke="#38bdf8" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M24 31.5a8.5 8.5 0 1 1 3.1 6.6" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M23.5 26.5v5.5h5.5" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

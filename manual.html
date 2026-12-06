@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>百轮守护 (xingchi-turn-guard) · 使用与分发说明文档</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f0f4fa;
+      --border: #dfe5ef;
+      --text: #162033;
+      --muted: #55627a;
+      --accent: #1d63ed;
+      --accent-soft: #e8f0fe;
+      --ok: #137a4b;
+      --ok-bg: #e7f6ee;
+      --warn: #9a5b08;
+      --warn-bg: #fef4e6;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #131c31;
+        --surface-soft: #1a2642;
+        --border: #263454;
+        --text: #e6edf7;
+        --muted: #9aa8c2;
+        --accent: #5b9bff;
+        --accent-soft: rgba(91, 155, 255, 0.15);
+        --ok: #4ade80;
+        --ok-bg: rgba(74, 222, 128, 0.14);
+        --warn: #fbbf24;
+        --warn-bg: rgba(251, 191, 36, 0.14);
+        --code-bg: #080d1a;
+        --code-text: #e2e8f0;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+      font-size: 15px;
+    }
+    .layout {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 32px 24px 72px;
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static !important; }
+    }
+    .toc {
+      position: sticky;
+      top: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+    }
+    .toc-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px 8px;
+    }
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc a:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 30px;
+      box-shadow: var(--shadow);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 15.5px;
+    }
+    p { margin: 0 0 12px; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+    li { margin-bottom: 6px; }
+    code {
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface-soft);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .code-wrap {
+      position: relative;
+      margin: 10px 0 14px;
+    }
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 15px 18px;
+      border-radius: 11px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+    .callout {
+      border-radius: 11px;
+      padding: 13px 16px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .callout-ok { background: var(--ok-bg); border-left: 4px solid var(--ok); }
+    .callout-warn { background: var(--warn-bg); border-left: 4px solid var(--warn); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 12px 0;
+    }
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .subcard {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .subcard h3 { margin-top: 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 6px;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-weight: 600;
+      background: var(--surface-soft);
+      font-size: 13px;
+    }
+    .diagram-box {
+      margin: 14px 0;
+      padding: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    .diagram-box svg {
+      display: block;
+      width: 100%;
+      min-width: 660px;
+      height: auto;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav class="toc">
+      <div class="toc-title">文档目录</div>
+      <a href="#why">1. 问题根因与设计原理</a>
+      <a href="#modes">2. 两种守护策略对比</a>
+      <a href="#install">3. 安装、启停与图形面板</a>
+      <a href="#cli">4. 命令行快捷操作</a>
+      <a href="#options">5. 配置参数说明</a>
+      <a href="#uninstall">6. 无残留干净卸载</a>
+      <a href="#share">7. 打包发给别人 &amp; GitHub 发布</a>
+      <a href="#faq">8. 常见问题</a>
+    </nav>
+
+    <main class="main">
+      <header class="hero">
+        <div class="badges">
+          <span class="badge">Magpie 原生网关插件</span>
+          <span class="badge badge-ok">零侵入 · 不断任务</span>
+          <span class="badge">v1.0.0 · MIT License</span>
+        </div>
+        <h1>百轮守护（<code>xingchi-turn-guard</code>）使用与分发说明</h1>
+        <p class="lead">
+          专为星驰（<code>api.xingchiapi.com</code> / <code>xingchiapi</code>）等存在单会话 <strong>100 轮模型回复限制</strong> 的中转站打造。在接近轮数红线时于 Magpie 网关内存层无感完成历史摘要压缩或跨窗交接，无需改写 Codex 本地数据库，不中断工具链与子代理任务。
+        </p>
+      </header>
+
+      <section class="card" id="why">
+        <h2>1. 问题根因与设计原理</h2>
+        <p>
+          星驰中转站会对每次 <code>/v1/responses</code>、<code>/v1/chat/completions</code> 或 <code>/v1/messages</code> 请求体内的<strong>连续模型输出块</strong>无状态计数。一旦达到 100 轮，就会直接返回 <code>HTTP 400：当前会话模型已回复 100 轮，达到上限</code>。而 Codex 客户端自带的自动压缩只按 Token 数触发，在密集执行终端命令、补丁修改与子代理调度的任务中，往往远未达到 Token 上限就先撞上 100 轮红线导致任务中断。
+        </p>
+        <div class="diagram-box" aria-label="百轮守护网关工作流程图">
+          <svg viewBox="0 0 820 175" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#5b9bff"/>
+              </marker>
+            </defs>
+            <rect x="12" y="52" width="132" height="68" rx="10" fill="none" stroke="#5b9bff" stroke-width="1.8"/>
+            <text x="78" y="81" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Codex / 客户端</text>
+            <text x="78" y="102" text-anchor="middle" fill="#64748b" font-size="11.5">本地完整历史不动</text>
+
+            <line x1="144" y1="86" x2="188" y2="86" stroke="#5b9bff" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="192" y="42" width="172" height="88" rx="10" fill="none" stroke="#5b9bff" stroke-width="1.8"/>
+            <text x="278" y="70" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Magpie onProvider</text>
+            <text x="278" y="91" text-anchor="middle" fill="#64748b" font-size="11.5">匹配目标供应商</text>
+            <text x="278" y="110" text-anchor="middle" fill="#64748b" font-size="11.5">计算连续模型轮数</text>
+
+            <path d="M 364 68 L 424 38" stroke="#5b9bff" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <path d="M 364 104 L 424 132" stroke="#5b9bff" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="428" y="12" width="212" height="54" rx="10" fill="none" stroke="#22c55e" stroke-width="1.8"/>
+            <text x="534" y="35" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">未超阈值（≤ 85 轮）或非星驰</text>
+            <text x="534" y="54" text-anchor="middle" fill="#64748b" font-size="11.5">100% 原样直通，零改写</text>
+
+            <rect x="428" y="96" width="212" height="68" rx="10" fill="none" stroke="#f59e0b" stroke-width="1.8"/>
+            <text x="534" y="120" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600">超过阈值（&gt; 85 轮）</text>
+            <text x="534" y="139" text-anchor="middle" fill="#64748b" font-size="11.5">锚点折叠摘要 / 新窗交接单</text>
+            <text x="534" y="155" text-anchor="middle" fill="#64748b" font-size="11.5">严格配对 call_id + 轮换缓存键</text>
+
+            <path d="M 640 39 L 686 72" stroke="#5b9bff" stroke-width="1.8" marker-end="url(#arrow)"/>
+            <path d="M 640 130 L 686 98" stroke="#5b9bff" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+            <rect x="690" y="52" width="118" height="68" rx="10" fill="none" stroke="#5b9bff" stroke-width="1.8"/>
+            <text x="749" y="81" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">星驰上游节点</text>
+            <text x="749" y="102" text-anchor="middle" fill="#64748b" font-size="11.5">始终 &lt; 100 轮放行</text>
+          </svg>
+        </div>
+        <div class="callout callout-ok">
+          <strong>旧报错会话直接复活：</strong>之前已经卡在 100 轮报错界面的 Codex 会话无需丢弃，开启本插件后直接在原对话里点击重试或发送一句“继续”，网关会自动折叠超限历史并让任务无缝跑下去。
+        </div>
+      </section>
+
+      <section class="card" id="modes">
+        <h2>2. 两种守护策略对比</h2>
+        <p>插件支持在图形界面或命令行一键切换两种策略，满足不同复杂度任务的需求：</p>
+        <div class="grid-2">
+          <div class="subcard">
+            <h3>锚点摘要压缩续跑（<code>checkpoint</code> · 默认推荐）</h3>
+            <p>
+              保留全部 <code>system</code> / <code>developer</code> 指令与首轮任务说明，将前序轮次按固定步长（如 1–55 轮、1–110 轮）折叠为结构化检查点摘要，同时原样保留最近 <code>30+</code> 轮完整工具调用链。
+            </p>
+            <ul>
+              <li><strong>不丢关键信息：</strong>完整保留用户历次追加指令、最新 <code>update_plan</code> / <code>goal</code> 进度、<code>apply_patch</code> 已改文件清单、子代理结论与关键终端输出。</li>
+              <li><strong>高缓存命中率：</strong>同一阶段连续 55 轮请求前缀字节级完全一致，充分命中上游 Prompt Cache，省流又提速。</li>
+            </ul>
+          </div>
+          <div class="subcard">
+            <h3>轻量新会话交接（<code>handoff</code>）</h3>
+            <p>
+              当轮数接近上限时，自动提炼一份精简跨窗任务交接单（<code>&lt;turn-guard-session-handoff&gt;</code>），生成全新的会话缓存键，并仅携带最近 <code>12</code> 轮活跃工具链继续执行。
+            </p>
+            <ul>
+              <li><strong>上下文最干净：</strong>等效于自动在后台开了一个带交接单的新会话，大幅降低超长历史带来的注意力稀释与推理延迟。</li>
+              <li><strong>不断工具循环：</strong>严格检查并保留未闭合的 <code>call_id</code> 配对，工具调用中途交接也不会报参数缺失错误。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="install">
+        <h2>3. 安装、启停与图形面板</h2>
+        <h3>方式 A：从离线文件夹安装</h3>
+        <p>解压插件包后，在终端进入 <code>xingchi-turn-guard</code> 目录执行：</p>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="./ctl.sh install">复制</button>
+          <pre><code># macOS / Linux 一键安装并热加载生效（无需重启 Magpie 或 Codex）
+./ctl.sh install
+
+# Windows / macOS / Linux 通用原生命令
+magpie plugin add ./xingchi-turn-guard</code></pre>
+        </div>
+
+        <h3>方式 B：从 GitHub 仓库一行命令安装</h3>
+        <p>任何平台（macOS / Windows / Linux）的 Magpie 用户均可直接执行：</p>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="magpie plugin add github:q80480305/xingchi-turn-guard">复制</button>
+          <pre><code>magpie plugin add github:q80480305/xingchi-turn-guard</code></pre>
+        </div>
+
+        <h3>图形界面管理（推荐日常使用）</h3>
+        <ul>
+          <li><strong>参数与策略面板：</strong>打开 Magpie 主窗口，点击左侧导航栏中的 <strong>「百轮守护」</strong>，即可实时切换「启用守护」开关、选择压缩或交接模式、修改触发轮数与生效供应商。</li>
+          <li><strong>原生插件开关：</strong>打开 Magpie <strong>设置 › 插件 › 已安装</strong>，找到 <code>xingchi-turn-guard</code>，可直接拨动开关随时启用/停用，或点击移除按钮卸载。</li>
+        </ul>
+      </section>
+
+      <section class="card" id="cli">
+        <h2>4. 命令行快捷操作（<code>ctl.sh</code>）</h2>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="./ctl.sh status">复制</button>
+          <pre><code># 查看插件当前开关状态、挂载钩子、调用次数与微秒级平均耗时
+./ctl.sh status
+
+# 临时关闭插件（保留已配置的参数）
+./ctl.sh disable
+
+# 重新启用插件
+./ctl.sh enable
+
+# 切换为「轻量新会话交接」模式（85 轮触发，保留最近 12 轮）
+./ctl.sh mode handoff 85 12
+
+# 切换回默认的「锚点摘要压缩续跑」模式（85 轮触发，保留最近 30 轮）
+./ctl.sh mode checkpoint 85 30</code></pre>
+        </div>
+      </section>
+
+      <section class="card" id="options">
+        <h2>5. 配置参数说明</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>参数名</th>
+              <th>默认值</th>
+              <th>作用说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>enabled</code></td>
+              <td><code>true</code></td>
+              <td>中间件内部总开关；设为 <code>false</code> 时所有流量直接跳过处理。</td>
+            </tr>
+            <tr>
+              <td><code>mode</code></td>
+              <td><code>"checkpoint"</code></td>
+              <td>可选 <code>"checkpoint"</code>（锚点摘要压缩续跑）或 <code>"handoff"</code>（轻量新会话交接）。</td>
+            </tr>
+            <tr>
+              <td><code>maxTurns</code></td>
+              <td><code>85</code></td>
+              <td>触发守护的模型连续回复轮数阈值（建议设为 <code>75–92</code>，在星驰 100 轮硬限制前留出安全余量）。</td>
+            </tr>
+            <tr>
+              <td><code>keepRecentTurns</code></td>
+              <td><code>30</code></td>
+              <td><code>checkpoint</code> 模式下每次触发折叠时至少原样保留的尾部最新轮数。</td>
+            </tr>
+            <tr>
+              <td><code>handoffKeepTurns</code></td>
+              <td><code>12</code></td>
+              <td><code>handoff</code> 模式下交接新会话时保留的最近活跃工具链轮数。</td>
+            </tr>
+            <tr>
+              <td><code>providers</code></td>
+              <td><code>["xingchiapi"]</code></td>
+              <td>匹配的 Magpie 供应商 ID 列表（支持路由组如 <code>group/*</code>、<code>auto/*</code> 最终分发到该供应商时自动命中）。</td>
+            </tr>
+            <tr>
+              <td><code>hostPatterns</code></td>
+              <td><code>["xingchiapi.com"]</code></td>
+              <td>上游 Base URL 域名关键字匹配，即使自定义了供应商名称也能自动识别星驰地址。</td>
+            </tr>
+            <tr>
+              <td><code>rotateCacheKey</code></td>
+              <td><code>true</code></td>
+              <td>折叠或交接后自动为 <code>prompt_cache_key</code> 附加阶段后缀（如 <code>-ep1</code>），防止新旧前缀冲突。</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card" id="uninstall">
+        <h2>6. 无残留干净卸载</h2>
+        <p>插件本身不在 Codex 目录写入任何文件，也不后台生成额外数据库。卸载时提供两种级别清理：</p>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="./ctl.sh uninstall">复制</button>
+          <pre><code># 1. 标准干净卸载：从 Magpie 移除插件，并自动清理 plugins.json、备份引用、图标缓存与插件目录记录
+./ctl.sh uninstall
+
+# 2. 彻底物理清除：执行上述全部清理后，连同当前插件源码文件夹自身一并删除，不留任何文件
+./ctl.sh uninstall --purge</code></pre>
+        </div>
+        <p>如果是通过 GitHub 或 <code>magpie plugin add</code> 安装的用户，也可以直接运行 <code>magpie plugin rm xingchi-turn-guard</code> 或在 Magpie 图形界面的「设置 › 插件」中点击移除。</p>
+      </section>
+
+      <section class="card" id="share">
+        <h2>7. 如何打包发给别人 &amp; 上传 GitHub 仓库</h2>
+        <h3>一、直接打包发给朋友（微信 / Telegram / 飞书 / 邮件）</h3>
+        <p>
+          插件代码为纯前端与标准 ES Module 脚本，<strong>零第三方依赖、无需编译构建、不含任何个人账号或密钥</strong>。运行内置打包命令即可生成自动剔除 <code>.DS_Store</code>、<code>.git</code> 等杂项的标准离线压缩包：
+        </p>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="./ctl.sh pack">复制</button>
+          <pre><code># 在插件目录下执行，默认在上级目录生成干净的 xingchi-turn-guard-v1.0.0.zip
+./ctl.sh pack</code></pre>
+        </div>
+        <p>把生成的 <code>xingchi-turn-guard-v1.0.0.zip</code> 发给朋友后，对方只需解压并执行 <code>./ctl.sh install</code>（Windows 用户执行 <code>magpie plugin add ./xingchi-turn-guard</code>）即可立即生效，解压包内的本文件 <code>manual.html</code> 双击即可离线阅读。</p>
+
+        <h3>二、能否上传到 GitHub 仓库？</h3>
+        <div class="callout callout-ok">
+          <strong>完全可以公开或私有上传到 GitHub，而且非常推荐！</strong> Magpie 原生支持直接从 GitHub 仓库安装插件并按需一键检查更新。
+        </div>
+        <p>目录内已为你配置好标准的 <code>package.json</code>（含 <code>magpie</code> 插件清单字段）、<code>LICENSE</code>（MIT 开源协议）与 <code>.gitignore</code>，且已核验不包含任何本机路径或敏感凭据。只需按以下三步即可发布到 GitHub：</p>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="git init && git add . && git commit -m 'feat: initial release of xingchi-turn-guard'">复制</button>
+          <pre><code>cd xingchi-turn-guard
+git init
+git add .
+git commit -m "feat: initial release of xingchi-turn-guard"
+
+# 关联 GitHub 仓库并推送
+git branch -M main
+git remote add origin https://github.com/q80480305/xingchi-turn-guard.git
+git push -u origin main</code></pre>
+        </div>
+        <p>推送完成后：</p>
+        <ul>
+          <li>别人安装只需一行命令：<code>magpie plugin add github:q80480305/xingchi-turn-guard</code>（或在 Magpie 图形界面插件栏填入 <code>github:q80480305/xingchi-turn-guard</code>）。</li>
+          <li>后续你在 GitHub 更新代码后，已安装用户运行 <code>magpie plugin update</code> 即可同步最新版本。</li>
+        </ul>
+      </section>
+
+      <section class="card" id="faq">
+        <h2>8. 常见问题</h2>
+        <h3>Q1：我在 Magpie 里用的是聚合路由组（如 <code>group/group</code> 或 <code>auto/gpt-6.2-sol</code>），插件还会生效吗？</h3>
+        <p>会生效。插件挂载在路由决策之后的 <code>onProvider</code> 钩子上，能直接拿到本次请求最终命中的真实供应商 ID 与目标域名：只要该次请求最终落到星驰节点就会自动守护，落到其他无 100 轮限制的供应商则完全不改写请求体。</p>
+
+        <h3>Q2：如果我还用了其他同样限制 100 轮或 80 轮的中转站，可以一起守护吗？</h3>
+        <p>可以。打开 Magpie 左侧的「百轮守护」页面，把那个中转站的供应商 ID 勾选上（或在域名匹配框里填入它的 API 域名），再把触发阈值调到对应上限减去 10–15 轮即可。</p>
+
+        <h3>Q3：插件会修改或删除 Codex 客户端里看到的历史聊天记录吗？</h3>
+        <p>不会。插件仅在请求发往星驰上游前的内存副本上折叠早期上下文，你本地 Codex 界面里的消息滚动记录、代码变更记录与会话文件均保持 100% 完整原样。</p>
+      </section>
+
+      <footer>
+        百轮守护 (<code>xingchi-turn-guard</code>) · Magpie Gateway Middleware Plugin · MIT License
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const codeEl = btn.parentElement.querySelector("code");
+        const text = codeEl ? codeEl.innerText.trim() : (btn.getAttribute("data-copy") || "");
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = "已复制 ✓";
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        } catch {
+          btn.textContent = "请手动复制";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
