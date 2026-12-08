@@ -33,7 +33,7 @@
     "middleware": "./relay-turn-guard.middleware.js",
     "icon": "page/icon.svg",
     "page": {
-      "title": "Turn Guard",
+      "title": "Relay Turn Guard",
       "titles": {
         "zh": "百轮守护 · 中继版",
         "zh-TW": "百輪守護 · 中繼版"
