@@ -1,10 +1,10 @@
 {
-  "name": "xingchi-turn-guard",
-  "version": "1.0.0",
-  "description": "Magpie gateway middleware for Xingchi & turn-limited relays: automatically compacts or hands off session context before reaching the 100-turn limit without interrupting ongoing tasks.",
+  "name": "relay-turn-guard",
+  "version": "1.1.0",
+  "description": "Magpie gateway middleware: fold or hand off conversation context before a relay's per-conversation model-turn cap (e.g. 100 turns) rejects the request.",
   "type": "module",
   "files": [
-    "turn-guard.middleware.js",
+    "relay-turn-guard.middleware.js",
     "page/index.html",
     "page/style.css",
     "page/app.js",
@@ -17,26 +17,26 @@
   "keywords": [
     "magpie",
     "magpie-middleware",
-    "codex",
-    "xingchi",
+    "magpie-hooks",
+    "turn-limit",
     "compaction",
     "handoff",
-    "turn-limit"
+    "relay"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/q80480305/xingchi-turn-guard.git"
+    "url": "https://github.com/<your-name>/relay-turn-guard.git"
   },
-  "homepage": "https://github.com/q80480305/xingchi-turn-guard#readme",
+  "homepage": "https://github.com/<your-name>/relay-turn-guard#readme",
   "magpie": {
-    "middleware": "./turn-guard.middleware.js",
+    "middleware": "./relay-turn-guard.middleware.js",
     "icon": "page/icon.svg",
     "page": {
       "title": "Turn Guard",
       "titles": {
-        "zh": "百轮守护",
-        "zh-TW": "百輪守護"
+        "zh": "百轮守护 · 中继版",
+        "zh-TW": "百輪守護 · 中繼版"
       },
       "file": "page/index.html",
       "icon": "page/icon.svg"
@@ -47,6 +47,8 @@
     "options": {
       "enabled": true,
       "mode": "checkpoint",
+      "limitTurns": 100,
+      "marginTurns": 15,
       "maxTurns": 85,
       "keepRecentTurns": 30,
       "handoffKeepTurns": 12,
@@ -57,8 +59,9 @@
         "xingchiapi.com"
       ],
       "rotateCacheKey": true,
-      "maxDigestChars": 18000,
-      "logCompactions": true
+      "maxDigestChars": 24000,
+      "logCompactions": true,
+      "dryRun": false
     }
   }
 }

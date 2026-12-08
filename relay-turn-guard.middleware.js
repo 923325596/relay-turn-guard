@@ -1,19 +1,24 @@
-// Xingchi 100-Turn Guard for Magpie Gateway (runs in-process on moejs).
-// Automatically folds or hands off conversation context before an upstream
-// provider with a per-conversation model-turn cap (e.g. Xingchi's 100-turn limit)
-// rejects the request, keeping Codex / Claude / OpenCode tasks running seamlessly.
+// Relay Turn Guard for Magpie Gateway (runs in-process on moejs).
+// Folds or hands off conversation context before an upstream relay with a
+// per-conversation model-turn cap (e.g. 100 turns) rejects the request,
+// keeping Codex / Claude / OpenCode tasks running seamlessly.
+
+const PLUGIN_TAG = "relay-turn-guard"
 
 const DEFAULT_OPTIONS = {
   enabled: true,
   mode: "checkpoint", // "checkpoint" | "handoff" | "paused"
+  limitTurns: 100, // 上游单会话轮数上限
+  marginTurns: 15, // 安全余量：默认在 100 - 15 = 85 轮触发
   maxTurns: 85,
   keepRecentTurns: 30,
   handoffKeepTurns: 12,
   providers: ["xingchiapi"],
   hostPatterns: ["xingchiapi.com"],
   rotateCacheKey: true,
-  maxDigestChars: 18000,
+  maxDigestChars: 24000,
   logCompactions: true,
+  dryRun: false, // true = 只记录“本应折叠”，不改请求
 }
 
 const RESPONSES_MODEL_TYPES = new Set([
@@ -58,7 +63,11 @@ function resolveOptions(raw) {
   const src = raw && typeof raw === "object" ? raw : {}
   const mode = src.mode === "handoff" || src.mode === "paused" ? src.mode : "checkpoint"
   const enabled = src.enabled !== false && mode !== "paused"
-  const maxTurns = clampInt(src.maxTurns, DEFAULT_OPTIONS.maxTurns, 20, 98)
+  const limitTurns = clampInt(src.limitTurns, DEFAULT_OPTIONS.limitTurns, 20, 200)
+  const marginTurns = clampInt(src.marginTurns, DEFAULT_OPTIONS.marginTurns, 1, 60)
+  // 没显式给 maxTurns 时，按「上游上限 - 安全余量」推导，避免手算错阈值
+  const derivedMax = clampInt(limitTurns - marginTurns, DEFAULT_OPTIONS.maxTurns, 20, 98)
+  const maxTurns = src.maxTurns === undefined ? derivedMax : clampInt(src.maxTurns, derivedMax, 20, 98)
   const defaultKeep = mode === "handoff" ? DEFAULT_OPTIONS.handoffKeepTurns : DEFAULT_OPTIONS.keepRecentTurns
   const rawKeep = mode === "handoff" ? (src.handoffKeepTurns ?? src.keepRecentTurns) : src.keepRecentTurns
   const keepRecentTurns = clampInt(rawKeep, defaultKeep, 4, Math.max(4, maxTurns - 5))
@@ -71,14 +80,35 @@ function resolveOptions(raw) {
   return {
     enabled,
     mode,
+    limitTurns,
+    marginTurns,
     maxTurns,
     keepRecentTurns,
     providers,
     hostPatterns,
     rotateCacheKey: src.rotateCacheKey !== false,
-    maxDigestChars: clampInt(src.maxDigestChars, DEFAULT_OPTIONS.maxDigestChars, 2000, 60000),
+    maxDigestChars: clampInt(src.maxDigestChars, DEFAULT_OPTIONS.maxDigestChars, 2000, 80000),
     logCompactions: src.logCompactions !== false,
+    dryRun: src.dryRun === true,
   }
+}
+
+function hostOf(origin) {
+  if (typeof origin !== "string" || !origin) return ""
+  let s = origin.trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
+  s = s.split("/")[0]
+  s = s.replace(/:\d+$/, "")
+  return s
+}
+
+// 精确 / 子域匹配，避免原版 indexOf 把 notxingchiapi.com 也算命中
+function hostMatches(host, pattern) {
+  if (!host || !pattern) return false
+  const pat = hostOf(pattern)
+  if (!pat) return false
+  if (pat === host) return true
+  if (pat.startsWith("*.")) return host.endsWith(pat.slice(1))
+  return host.endsWith("." + pat)
 }
 
 function matchesProvider(ctx, opts) {
@@ -88,11 +118,10 @@ function matchesProvider(ctx, opts) {
   if (opts.providers.includes("*")) return true
   const pid = typeof p.id === "string" ? p.id.toLowerCase() : ""
   if (pid && opts.providers.includes(pid)) return true
-  const origin = typeof p.origin === "string" ? p.origin.toLowerCase() : ""
-  if (origin) {
+  const host = hostOf(p.origin)
+  if (host) {
     for (let i = 0; i < opts.hostPatterns.length; i++) {
-      const pat = opts.hostPatterns[i]
-      if (pat && origin.indexOf(pat) >= 0) return true
+      if (hostMatches(host, opts.hostPatterns[i])) return true
     }
   }
   if (opts.providers.includes("xingchiapi") && p.name === "星驰") return true
@@ -204,6 +233,18 @@ function summarizeToolOutput(rawOutput) {
   const snippet = cleanInlineText(body.replace(/\s+/g, " "), 160)
   if (exitTag && snippet) return `${exitTag} | ${snippet}`
   return exitTag || snippet
+}
+
+// 摘要超长时保留头 + 尾：尾部通常是最新进展和闭合标签，原版直接 slice 会把它们全丢掉
+function truncateDigest(text, maxChars) {
+  if (typeof text !== "string") return ""
+  if (text.length <= maxChars) return text
+  const headLen = Math.floor(maxChars * 0.62)
+  let tail = text.slice(text.length - (maxChars - headLen))
+  const firstBreak = tail.indexOf("\n")
+  if (firstBreak > 0 && firstBreak < 200) tail = tail.slice(firstBreak + 1)
+  const omitted = text.length - headLen - tail.length
+  return text.slice(0, headLen) + `\n\n... [中间 ${omitted} 字符已省略] ...\n\n` + tail
 }
 
 function buildResponsesDigest(foldedItems, meta, opts) {
@@ -357,12 +398,7 @@ function buildResponsesDigest(foldedItems, meta, opts) {
     `</${tag}>`
   )
 
-  let full = sections.join("\n\n")
-  if (full.length > opts.maxDigestChars) {
-    const closeTag = `\n...\n</${tag}>`
-    full = full.slice(0, opts.maxDigestChars - closeTag.length) + closeTag
-  }
-  return full
+  return truncateDigest(sections.join("\n\n"), opts.maxDigestChars)
 }
 
 function compactResponsesBody(body, opts, ctx) {
@@ -438,7 +474,7 @@ function compactResponsesBody(body, opts, ctx) {
   if (opts.logCompactions && typeof console !== "undefined" && typeof console.log === "function") {
     const prov = ctx && ctx.provider && ctx.provider.id ? ctx.provider.id : "upstream"
     const mdl = body.model || (ctx && ctx.model) || ""
-    console.log(`[xingchi-turn-guard] ${ opts.mode }: ${ prov } (${ mdl }) ${ totalTurns } -> ${ keptTurns } turns (epoch ${ epoch }, folded 1..${ cutTurns })`)
+    console.log(`[relay-turn-guard] ${ opts.mode }: ${ prov } (${ mdl }) ${ totalTurns } -> ${ keptTurns } turns, 阈值 ${ opts.maxTurns }, epoch ${ epoch }, folded 1..${ cutTurns }, digest ${ digestText.length }c)`)
   }
 
   return nextBody
@@ -532,16 +568,13 @@ function compactChatBody(body, opts, ctx) {
   if (toolLogs.length) lines.push(`## 关键工具调用\n` + toolLogs.slice(-20).map((t) => `- ${t}`).join("\n"))
   lines.push(`</turn-guard-checkpoint>`)
 
-  let digest = lines.join("\n\n")
-  if (digest.length > opts.maxDigestChars) {
-    digest = digest.slice(0, opts.maxDigestChars - 32) + "\n...\n</turn-guard-checkpoint>"
-  }
+  const digest = truncateDigest(lines.join("\n\n"), opts.maxDigestChars)
 
   const prefix = msgs.slice(0, firstModelIdx)
   const nextBody = { ...body, messages: prefix.concat([{ role: "user", content: digest }], keptTail) }
   if (opts.logCompactions && typeof console !== "undefined" && typeof console.log === "function") {
     const prov = ctx && ctx.provider && ctx.provider.id ? ctx.provider.id : "upstream"
-    console.log(`[xingchi-turn-guard] chat ${ opts.mode }: ${ prov } ${ totalTurns } -> ${ keptTurns } turns (epoch ${ epoch })`)
+    console.log(`[relay-turn-guard] chat ${ opts.mode }: ${ prov } ${ totalTurns } -> ${ keptTurns } turns, 阈值 ${ opts.maxTurns }, epoch ${ epoch }, digest ${ digest.length }c)`)
   }
   return nextBody
 }
@@ -611,7 +644,7 @@ function compactAnthropicBody(body, opts, ctx) {
   if (userSteers.length) lines.push(`## 用户历史指令\n` + userSteers.map((u, idx) => `${idx + 1}. ${u}`).join("\n"))
   if (assistantNotes.length) lines.push(`## 阶段性结论\n` + assistantNotes.slice(-14).map((a) => `- ${a}`).join("\n"))
   lines.push(`</turn-guard-checkpoint>`)
-  const digest = lines.join("\n\n").slice(0, opts.maxDigestChars)
+  const digest = truncateDigest(lines.join("\n\n"), opts.maxDigestChars)
 
   // Maintain strict user/assistant alternation required by Anthropic Messages API.
   const merged = msgs.slice(0, firstModelIdx).map((m) => ({ ...m }))
@@ -640,7 +673,7 @@ function compactAnthropicBody(body, opts, ctx) {
 
   if (opts.logCompactions && typeof console !== "undefined" && typeof console.log === "function") {
     const prov = ctx && ctx.provider && ctx.provider.id ? ctx.provider.id : "upstream"
-    console.log(`[xingchi-turn-guard] anthropic ${ opts.mode }: ${ prov } ${ totalTurns } -> ${ keptTurns } turns (epoch ${ epoch })`)
+    console.log(`[relay-turn-guard] anthropic ${ opts.mode }: ${ prov } ${ totalTurns } -> ${ keptTurns } turns, 阈值 ${ opts.maxTurns }, epoch ${ epoch }, digest ${ digest.length }c)`)
   }
   return { ...body, messages: merged }
 }
@@ -651,15 +684,27 @@ export function onProvider(body, ctx) {
   const opts = resolveOptions(ctx ? ctx.options : undefined)
   if (!matchesProvider(ctx, opts)) return undefined
 
+  const started = Date.now()
   const protocol = ctx && ctx.protocol ? ctx.protocol : ""
+  let next
   if (protocol === "responses" || Array.isArray(body.input)) {
-    return compactResponsesBody(body, opts, ctx)
+    next = compactResponsesBody(body, opts, ctx)
+  } else if (protocol === "anthropic") {
+    next = compactAnthropicBody(body, opts, ctx)
+  } else if (protocol === "chat" || Array.isArray(body.messages)) {
+    next = compactChatBody(body, opts, ctx)
+  } else {
+    return undefined
   }
-  if (protocol === "anthropic") {
-    return compactAnthropicBody(body, opts, ctx)
+
+  if (!next) return undefined
+
+  if (opts.dryRun) {
+    if (opts.logCompactions && typeof console !== "undefined" && typeof console.log === "function") {
+      const prov = ctx && ctx.provider && ctx.provider.id ? ctx.provider.id : "upstream"
+      console.log(`[${PLUGIN_TAG}] dry-run: ${protocol || "auto"} / ${prov} 本应折叠，已放行原始请求 (${Date.now() - started}ms)`)
+    }
+    return undefined
   }
-  if (protocol === "chat" || Array.isArray(body.messages)) {
-    return compactChatBody(body, opts, ctx)
-  }
-  return undefined
+  return next
 }

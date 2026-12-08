@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PLUGIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PLUGIN_NAME="xingchi-turn-guard"
+PLUGIN_NAME="relay-turn-guard"
 
 resolve_magpie() {
   if command -v magpie >/dev/null 2>&1; then
@@ -22,7 +22,7 @@ MAGPIE_CFG_DIR="${MAGPIE_CONFIG_DIR:-$HOME/.config/magpie}"
 
 usage() {
   cat <<EOF
-百轮守护 (xingchi-turn-guard) 管理工具
+百轮守护 · 中继版 (relay-turn-guard) 管理工具
 
 用法:
   ./ctl.sh install               安装并启用插件（零侵入热加载，无需重启）

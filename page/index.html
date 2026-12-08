@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>百轮守护 · Xingchi Turn Guard</title>
+  <title>百轮守护 · 中继版 (Relay Turn Guard)</title>
   <link rel="stylesheet" href="style.css">
   <script src="_magpie/bridge.js"></script>
   <script src="app.js" defer></script>
@@ -13,11 +13,11 @@
     <header class="hero">
       <div class="hero-main">
         <div class="title-row">
-          <h1>百轮守护</h1>
+          <h1>百轮守护 · 中继版</h1>
           <span id="status-pill" class="pill pill-on">已启用</span>
         </div>
         <p class="subtitle">
-          在网关层无感监测星驰等中转站的模型回复轮数，快到 100 轮上限前自动压缩历史摘要或交接新窗口，不断任务、不弹授权框、零侵入客户端。
+          在网关层无感监测中转站的模型回复轮数，快到上游上限前自动压缩历史摘要或交接新窗口。不断任务、不弹授权框、零侵入客户端；阈值由「上限 − 安全余量」推导，也可直接指定。
         </p>
       </div>
       <label class="switch-wrap">

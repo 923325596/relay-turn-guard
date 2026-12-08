@@ -1,17 +1,21 @@
 const DEFAULTS = {
   enabled: true,
   mode: "checkpoint",
+  limitTurns: 100,
+  marginTurns: 15,
   maxTurns: 85,
   keepRecentTurns: 30,
   handoffKeepTurns: 12,
   providers: ["xingchiapi"],
   hostPatterns: ["xingchiapi.com"],
   rotateCacheKey: true,
-  maxDigestChars: 18000,
+  maxDigestChars: 24000,
   logCompactions: true,
+  dryRun: false,
 }
 
 let knownProviders = []
+let loadedOptions = {}
 
 function parseList(str, fallback) {
   const arr = String(str || "")
@@ -68,6 +72,7 @@ function renderProviderChips() {
 
 function fillForm(raw) {
   const o = { ...DEFAULTS, ...(raw && typeof raw === "object" ? raw : {}) }
+  loadedOptions = { ...o }
   const mode = o.mode === "handoff" ? "handoff" : "checkpoint"
   document.getElementById("enabled-toggle").checked = o.enabled !== false && o.mode !== "paused"
   const radio = document.querySelector(`input[name="mode"][value="${mode}"]`)
@@ -91,6 +96,7 @@ function collectForm() {
   const keepRecentTurns = Math.max(4, Math.min(maxTurns - 5, parseInt(document.getElementById("keep-recent").value, 10) || 30))
   const handoffKeepTurns = Math.max(4, Math.min(maxTurns - 5, parseInt(document.getElementById("handoff-keep").value, 10) || 12))
   return {
+    ...loadedOptions,
     enabled,
     mode,
     maxTurns,
@@ -99,11 +105,9 @@ function collectForm() {
     providers: parseList(document.getElementById("providers-input").value, DEFAULTS.providers),
     hostPatterns: parseList(document.getElementById("hosts-input").value, DEFAULTS.hostPatterns),
     rotateCacheKey: document.getElementById("rotate-cache-key").checked,
-    maxDigestChars: DEFAULTS.maxDigestChars,
     logCompactions: document.getElementById("log-compactions").checked,
   }
 }
-
 function showToast(msg) {
   const el = document.getElementById("save-toast")
   el.textContent = msg
