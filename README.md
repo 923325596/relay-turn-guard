@@ -25,7 +25,7 @@ Magpie 网关中间件：在上游中转站的「单会话模型回复轮数上�
 magpie plugin add ./relay-turn-guard
 
 # 或推到自己仓库后
-magpie plugin add github:<your-name>/relay-turn-guard
+magpie plugin add github:923325596/relay-turn-guard
 ```
 
 装完在 Magpie 左侧栏出现「百轮守护 · 中继版」，或者在 `设置 → 插件` 里启用。
@@ -83,7 +83,7 @@ node --check relay-turn-guard.middleware.js
 
 ```bash
 git remote rename origin upstream
-git remote add origin https://github.com/<your-name>/relay-turn-guard.git
+git remote add origin https://github.com/923325596/relay-turn-guard.git
 git push -u origin main
 ```
 
