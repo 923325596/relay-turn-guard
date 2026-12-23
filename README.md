@@ -46,6 +46,8 @@ magpie plugin add github:923325596/relay-turn-guard
 | `rotateCacheKey` | `true` | 折叠时给 `prompt_cache_key` 加 epoch 后缀 |
 | `maxDigestChars` | `24000` | 摘要字符上限（2000–80000） |
 | `logCompactions` | `true` | 打印折叠日志 |
+| `logSeen` | `true` | 钩子把命中的请求写进 `events.jsonl`（不写则只在页面留空） |
+| `eventsFile` | `""` | 记录文件路径，空表示 `~/.config/magpie/relay-turn-guard/events.jsonl` |
 | `dryRun` | `false` | 只记录不修改 |
 
 示例（只保星驰，阈值 80）：
@@ -66,10 +68,20 @@ magpie plugin options relay-turn-guard '{"enabled":true,"mode":"checkpoint","lim
 
 **handoff**：生成精简交接单，轮换会话缓存键，只带最近 12 轮活跃工具链，等效无感开新会话。适合上游按「会话」而非「请求体」计数的站。
 
+## 记录与页面
+
+中间件跑在 moejs 里（没有文件系统），钩子跑在 Bun 里（能写盘），所以记录分成两层：
+
+- **钩子（`relay-turn-guard.hooks.mjs`）**：每个请求经过网关时算一次轮数，命中「供应商匹配」或「轮数 ≥ `maxTurns-25`」就追加一行到 `~/.config/magpie/relay-turn-guard/events.jsonl`，同时把最近 200 条重写成 `page/events.js` 快照。只观察，永远不改请求；写盘失败静默忽略。
+- **页面**：Tab 里的「最近记录」直接读快照，表头为时间 / 供应商 / 协议 / 轮数 / 阈值 / 来源。来源三态：`观测`（未达阈值）、`达阈值（试运行未改）`（`dryRun: true`）、`已折叠`（轮数已达 `maxTurns` 且非试运行）。
+
+`events.jsonl` 不参与 Magpie 的 5MB 日志轮转，`app.log` 被覆盖后记录仍在。
+
 ## 已知边界
 
 - 摘要是**机械抽取**：不调模型、不花 token、耗时 1–2 ms；它不会"理解"内容，只做抽取和截断
 - 单条超大工具输出无法靠折叠解决，建议在工具侧先做 `head` / `tail` 截断
+- 页面里的「观测」行与中间件的折叠判定是两套代码（钩子近似计轮），轮数可能差 1–2 轮；以 `app.log` 里的 `checkpoint:` 行为准
 - 计数口径取决于上游：本插件按「请求体里连续的模型回复块」计数，这是星驰的口径；若某站按 HTTP 请求次数计，请改用按请求计数的方案
 
 ## 开发
