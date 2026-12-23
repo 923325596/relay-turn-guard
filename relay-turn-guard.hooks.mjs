@@ -144,8 +144,8 @@ export async function onRequest(body, ctx) {
   const pid = providerOf(model)
 
   const matched = o.providers.includes("*") || (pid && o.providers.includes(pid))
-  // 只记真正关心的供应商，或轮数已经逼近阈值的请求，避免把每个请求都写一遍
-  if (!matched && turns < Math.max(20, o.maxTurns - 25)) return undefined
+  // 只记 providers 里明确列出的站；不在名单里的站不记录，也不推断"是否折叠"
+  if (!matched) return undefined
 
   const reached = turns >= o.maxTurns
   const event = {
@@ -164,7 +164,7 @@ export async function onRequest(body, ctx) {
 
   if (typeof console !== "undefined" && typeof console.log === "function") {
     console.log(
-      `[relay-turn-guard] ${event.kind}: ${protocol} ${event.provider} ${turns}/${o.maxTurns} 轮${matched ? "" : "（未匹配供应商，仅因轮数接近阈值记录）"}`,
+      `[relay-turn-guard] ${event.kind}: ${protocol} ${event.provider} ${turns}/${o.maxTurns} 轮`,
     )
   }
   return undefined
