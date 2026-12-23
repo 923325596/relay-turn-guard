@@ -9,6 +9,7 @@
     "page/index.html",
     "page/style.css",
     "page/app.js",
+    "page/events.js",
     "page/icon.svg",
     "ctl.sh",
     "manual.html",

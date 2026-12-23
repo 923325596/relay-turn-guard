@@ -169,7 +169,12 @@ function loadRecords() {
       resolve()
     }
     s.onerror = () => {
-      renderRecords([])
+      const box = document.getElementById("records-body")
+      if (box) {
+        box.className = "records-empty"
+        box.textContent =
+          "读不到 events.js 快照（文件不存在或未被页面服务放行）。检查插件目录下的 page/events.js，并确认它已列入 package.json 的 files。"
+      }
       resolve()
     }
     document.body.appendChild(s)
