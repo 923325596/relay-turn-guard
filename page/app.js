@@ -11,6 +11,8 @@ const DEFAULTS = {
   rotateCacheKey: true,
   maxDigestChars: 24000,
   logCompactions: true,
+  logSeen: true,
+  eventsFile: "",
   dryRun: false,
 }
 
@@ -108,8 +110,73 @@ function collectForm() {
     logCompactions: document.getElementById("log-compactions").checked,
   }
 }
-function showToast(msg) {
-  const el = document.getElementById("save-toast")
+function fmtTime(iso) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso || "-"
+  const p = (n) => String(n).padStart(2, "0")
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+function renderRecords(rows) {
+  const box = document.getElementById("records-body")
+  if (!box) return
+  if (!Array.isArray(rows) || !rows.length) {
+    box.className = "records-empty"
+    box.textContent = "还没有记录。跑一次星驰的长会话后点「刷新记录」。"
+    return
+  }
+  box.className = ""
+  const list = rows.slice(-50).reverse()
+  const table = document.createElement("table")
+  table.className = "records-table"
+  table.innerHTML =
+    "<thead><tr><th>时间</th><th>供应商</th><th>协议</th><th>轮数</th><th>阈值</th><th>来源</th></tr></thead>"
+  const tbody = document.createElement("tbody")
+  list.forEach((r) => {
+    const tr = document.createElement("tr")
+    const turns = Number(r.turns) || 0
+    const near = r.threshold && turns >= r.threshold
+    const cells = [
+      fmtTime(r.t),
+      r.provider || "-",
+      r.protocol || "-",
+      String(turns),
+      String(r.threshold || "-"),
+      r.kind === "fold" ? "已折叠" : r.kind === "dry-run" ? "达阈值（试运行未改）" : "观测",
+    ]
+    cells.forEach((text, i) => {
+      const td = document.createElement("td")
+      td.textContent = text
+      if (i === 3 && near) td.className = "records-hot"
+      tr.appendChild(td)
+    })
+    tbody.appendChild(tr)
+  })
+  table.appendChild(tbody)
+  box.innerHTML = ""
+  box.appendChild(table)
+}
+
+function loadRecords() {
+  return new Promise((resolve) => {
+    const old = document.getElementById("records-script")
+    if (old) old.remove()
+    const s = document.createElement("script")
+    s.id = "records-script"
+    s.src = `events.js?t=${Date.now()}`
+    s.onload = () => {
+      renderRecords(window.__RELAY_TURN_GUARD_EVENTS__)
+      resolve()
+    }
+    s.onerror = () => {
+      renderRecords([])
+      resolve()
+    }
+    document.body.appendChild(s)
+  })
+}
+
+function showToast(msg) {  const el = document.getElementById("save-toast")
   el.textContent = msg
   setTimeout(() => {
     if (el.textContent === msg) el.textContent = ""
@@ -155,6 +222,9 @@ async function init() {
       showToast("已恢复默认设置")
     }
   })
+
+  document.getElementById("records-refresh").addEventListener("click", loadRecords)
+  loadRecords()
 }
 
 init()

@@ -105,6 +105,18 @@
       </div>
     </section>
 
+    <section class="card" id="records-card">
+      <div class="records-head">
+        <h2>最近记录</h2>
+        <button type="button" id="records-refresh" class="btn-secondary">刷新记录</button>
+      </div>
+      <p class="hint">
+        钩子在命中的请求上写一行「观测」；轮数达到阈值时标为「达阈值（试运行未改）」或「已折叠」。落盘位置
+        <code>~/.config/magpie/relay-turn-guard/events.jsonl</code>，不受 Magpie 日志 5MB 轮转影响。
+      </p>
+      <div id="records-body" class="records-empty">还没有记录。跑一次星驰的长会话后点「刷新记录」。</div>
+    </section>
+
     <footer class="actions-bar">
       <div class="actions-left">
         <button type="button" id="save-btn" class="btn-primary">保存配置</button>

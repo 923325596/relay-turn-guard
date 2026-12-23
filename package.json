@@ -1,10 +1,11 @@
 {
   "name": "relay-turn-guard",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Magpie gateway middleware: fold or hand off conversation context before a relay's per-conversation model-turn cap (e.g. 100 turns) rejects the request.",
   "type": "module",
   "files": [
     "relay-turn-guard.middleware.js",
+    "relay-turn-guard.hooks.mjs",
     "page/index.html",
     "page/style.css",
     "page/app.js",
@@ -31,6 +32,7 @@
   "homepage": "https://github.com/923325596/relay-turn-guard#readme",
   "magpie": {
     "middleware": "./relay-turn-guard.middleware.js",
+    "hooks": "./relay-turn-guard.hooks.mjs",
     "icon": "page/icon.svg",
     "page": {
       "title": "Relay Turn Guard",
@@ -61,6 +63,8 @@
       "rotateCacheKey": true,
       "maxDigestChars": 24000,
       "logCompactions": true,
+      "logSeen": true,
+      "eventsFile": "",
       "dryRun": false
     }
   }

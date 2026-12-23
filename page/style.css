@@ -232,3 +232,44 @@ code {
   border-radius: 4px;
   background: rgba(128, 128, 128, 0.15);
 }
+
+/* 最近记录 */
+.records-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.records-head h2 {
+  margin: 0;
+}
+.records-head .btn-secondary {
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+.records-empty {
+  font-size: 12.5px;
+  opacity: 0.7;
+  padding: 12px 0;
+}
+.records-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 6px;
+}
+.records-table th,
+.records-table td {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+  white-space: nowrap;
+}
+.records-table th {
+  font-weight: 600;
+  opacity: 0.7;
+}
+.records-hot {
+  color: #f59e0b;
+  font-weight: 600;
+}

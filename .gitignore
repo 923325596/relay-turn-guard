@@ -5,3 +5,6 @@ dist/
 *.zip
 *.tgz
 *.log
+
+# 运行时生成的记录快照（钩子写入）
+page/events.js
